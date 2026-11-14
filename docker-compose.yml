@@ -27,6 +27,12 @@ services:
       DEFAULT_CURRENCY: "${DEFAULT_CURRENCY:-HNL}"
       CORS_ORIGINS: "${CORS_ORIGINS:-http://localhost:5173}"
       DATABASE_URL: "${DATABASE_URL:-postgresql+psycopg://porcina:change-me@db:5432/gestion_porcina}"
+      SECRET_KEY: "${SECRET_KEY:-change-me}"
+      ACCESS_TOKEN_EXPIRE_MINUTES: "${ACCESS_TOKEN_EXPIRE_MINUTES:-15}"
+      REFRESH_TOKEN_EXPIRE_DAYS: "${REFRESH_TOKEN_EXPIRE_DAYS:-7}"
+      PASSWORD_MIN_LENGTH: "${PASSWORD_MIN_LENGTH:-12}"
+      LOGIN_MAX_ATTEMPTS: "${LOGIN_MAX_ATTEMPTS:-5}"
+      LOGIN_WINDOW_SECONDS: "${LOGIN_WINDOW_SECONDS:-300}"
     volumes:
       - ./backend:/app
     ports:

@@ -14,6 +14,9 @@ dependencies = [
     "psycopg[binary]>=3.2,<4.0",
     "pydantic>=2.10,<3.0",
     "pydantic-settings>=2.7,<3.0",
+    "alembic>=1.14,<2.0",
+    "argon2-cffi>=23.1,<26.0",
+    "pyjwt>=2.10,<3.0",
 ]
 
 [project.optional-dependencies]
@@ -34,6 +37,7 @@ addopts = "-q"
 [tool.ruff]
 target-version = "py312"
 line-length = 100
+exclude = ["alembic/versions"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B"]
