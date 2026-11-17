@@ -23,6 +23,7 @@ from app.schemas.feeding import (
     FeedingStageCreate,
     FeedingStageUpdate,
 )
+from app.services import inventory as inventory_service
 
 ZERO = Decimal("0")
 Q4 = Decimal("0.0001")
@@ -443,6 +444,24 @@ def _insert_record(
             status_code=422,
         )
 
+    # Costo del concentrado vigente al momento de contabilizar (docs/06 §9)
+    # y validación de stock: el consumo descuenta inventario una sola vez.
+    stock, unit_cost = inventory_service.get_current_stock_and_cost(
+        db, feed_product_id=payload.feed_product_id
+    )
+    if stock < consumed:
+        raise AppError(
+            "insufficient_feed_stock",
+            "No hay suficiente concentrado en inventario para este consumo.",
+            status_code=422,
+            details=[
+                {
+                    "field": "quantity_consumed_kg",
+                    "message": f"Disponible {stock} kg, se requieren {consumed} kg.",
+                }
+            ],
+        )
+
     record = FeedingRecord(
         feeding_date=payload.feeding_date,
         feed_product_id=payload.feed_product_id,
@@ -451,6 +470,7 @@ def _insert_record(
         quantity_delivered_kg=delivered,
         leftover_kg=leftover,
         quantity_consumed_kg=consumed,
+        unit_cost_per_kg_snapshot=unit_cost,
         status="posted",
         corrects_record_id=corrects_record_id,
         idempotency_key=payload.idempotency_key,
@@ -460,7 +480,37 @@ def _insert_record(
     db.add(record)
     db.flush()
 
-    for animal, animal_delivered, animal_leftover in inputs:
+    if consumed > 0:
+        inventory_service.register_movement(
+            db,
+            movement_date=payload.feeding_date,
+            item_type="feed_product",
+            feed_product_id=payload.feed_product_id,
+            quantity_kg=-consumed,
+            unit_cost_per_kg=unit_cost,
+            movement_type="feeding_out",
+            reference_type="feeding_record",
+            reference_id=record.id,
+            notes="Consumo de alimentación",
+            idempotency_key=f"feeding:{record.id}:consume",
+            user_id=user_id,
+        )
+
+    # Costo por animal: share × costo unitario, con residuo de redondeo
+    # determinista (al animal de mayor consumo) para que la suma coincida
+    # exactamente con el costo total del registro.
+    consumed_shares = [
+        _quantize(item_delivered - item_leftover) for _, item_delivered, item_leftover in inputs
+    ]
+    animal_costs = [_quantize(share * unit_cost) for share in consumed_shares]
+    residue = _quantize(consumed * unit_cost) - sum(animal_costs, ZERO)
+    if residue != 0 and animal_costs:
+        largest = max(
+            range(len(consumed_shares)), key=lambda index: (consumed_shares[index], -index)
+        )
+        animal_costs[largest] = _quantize(animal_costs[largest] + residue)
+
+    for index, (animal, animal_delivered, animal_leftover) in enumerate(inputs):
         stage, _source = resolve_stage(db, animal, payload.feeding_date)
         db.add(
             FeedingRecordAnimal(
@@ -468,7 +518,8 @@ def _insert_record(
                 animal_id=animal.id,
                 delivered_share_kg=animal_delivered,
                 leftover_share_kg=animal_leftover,
-                consumed_share_kg=_quantize(animal_delivered - animal_leftover),
+                consumed_share_kg=consumed_shares[index],
+                cost_snapshot=animal_costs[index],
                 allocation_method=allocation_method,
                 stage_id_snapshot=stage.id if stage else None,
                 recipe_version_id_snapshot=None,
@@ -514,6 +565,7 @@ def serialize_record(record: FeedingRecord) -> dict:
         "quantity_delivered_kg": record.quantity_delivered_kg,
         "leftover_kg": record.leftover_kg,
         "quantity_consumed_kg": record.quantity_consumed_kg,
+        "unit_cost_per_kg_snapshot": record.unit_cost_per_kg_snapshot,
         "status": record.status,
         "voided_at": record.voided_at,
         "voided_by": record.voided_by,
@@ -531,6 +583,7 @@ def serialize_record(record: FeedingRecord) -> dict:
                 "delivered_share_kg": allocation.delivered_share_kg,
                 "leftover_share_kg": allocation.leftover_share_kg,
                 "consumed_share_kg": allocation.consumed_share_kg,
+                "cost_snapshot": allocation.cost_snapshot,
                 "allocation_method": allocation.allocation_method,
                 "stage_id": allocation.stage_id_snapshot,
                 "stage_name": allocation.stage.name if allocation.stage else None,
@@ -596,6 +649,22 @@ def void_record(db: Session, record_id: uuid.UUID, reason: str, user_id: uuid.UU
     record.voided_at = _now()
     record.voided_by = user_id
     record.void_reason = reason
+    # Reversa auditable: devuelve el concentrado al inventario sin borrar nada.
+    if record.quantity_consumed_kg > 0:
+        inventory_service.register_movement(
+            db,
+            movement_date=record.feeding_date,
+            item_type="feed_product",
+            feed_product_id=record.feed_product_id,
+            quantity_kg=record.quantity_consumed_kg,
+            unit_cost_per_kg=record.unit_cost_per_kg_snapshot or ZERO,
+            movement_type="reversal",
+            reference_type="feeding_record",
+            reference_id=record.id,
+            notes=f"Anulación de registro de alimentación: {reason}",
+            idempotency_key=f"feeding:{record.id}:void",
+            user_id=user_id,
+        )
     db.commit()
     return get_record(db, record.id)
 
@@ -624,12 +693,31 @@ def correct_record(
             status_code=409,
         )
 
+    # Se revierte primero el inventario del original (devolución auditable)
+    # para que el reemplazo valide stock con la cantidad ya restituida.
+    original.status = "voided"
+    original.voided_at = _now()
+    original.voided_by = user_id
+    original.void_reason = f"Corrección: {reason}"
+    if original.quantity_consumed_kg > 0:
+        inventory_service.register_movement(
+            db,
+            movement_date=original.feeding_date,
+            item_type="feed_product",
+            feed_product_id=original.feed_product_id,
+            quantity_kg=original.quantity_consumed_kg,
+            unit_cost_per_kg=original.unit_cost_per_kg_snapshot or ZERO,
+            movement_type="reversal",
+            reference_type="feeding_record",
+            reference_id=original.id,
+            notes=f"Corrección de registro de alimentación: {reason}",
+            idempotency_key=f"feeding:{original.id}:void",
+            user_id=user_id,
+        )
+    db.flush()
+
     try:
         replacement = _insert_record(db, payload, user_id, corrects_record_id=original.id)
-        original.status = "voided"
-        original.voided_at = _now()
-        original.voided_by = user_id
-        original.void_reason = f"Corrección: {reason}"
         db.commit()
     except IntegrityError as exc:
         db.rollback()
@@ -711,6 +799,7 @@ def summary(
             FeedingRecordAnimal.animal_id,
             Animal.code,
             func.coalesce(func.sum(FeedingRecordAnimal.consumed_share_kg), ZERO),
+            func.coalesce(func.sum(FeedingRecordAnimal.cost_snapshot), ZERO),
         )
         .join(FeedingRecord, FeedingRecordAnimal.feeding_record_id == FeedingRecord.id)
         .join(Animal, FeedingRecordAnimal.animal_id == Animal.id)
@@ -724,6 +813,7 @@ def summary(
             FeedingRecordAnimal.stage_id_snapshot,
             FeedingStage.name,
             func.coalesce(func.sum(FeedingRecordAnimal.consumed_share_kg), ZERO),
+            func.coalesce(func.sum(FeedingRecordAnimal.cost_snapshot), ZERO),
         )
         .join(FeedingRecord, FeedingRecordAnimal.feeding_record_id == FeedingRecord.id)
         .join(FeedingStage, FeedingRecordAnimal.stage_id_snapshot == FeedingStage.id, isouter=True)
@@ -733,19 +823,31 @@ def summary(
     ).all()
 
     by_animal = [
-        {"animal_id": row[0], "animal_code": row[1], "consumed_kg": _quantize(row[2])}
+        {
+            "animal_id": row[0],
+            "animal_code": row[1],
+            "consumed_kg": _quantize(row[2]),
+            "cost_hnl": _quantize(row[3]),
+        }
         for row in by_animal_rows
     ]
     by_stage = [
-        {"stage_id": row[0], "stage_name": row[1], "consumed_kg": _quantize(row[2])}
+        {
+            "stage_id": row[0],
+            "stage_name": row[1],
+            "consumed_kg": _quantize(row[2]),
+            "cost_hnl": _quantize(row[3]),
+        }
         for row in by_stage_rows
     ]
     group_total = _quantize(sum((item["consumed_kg"] for item in by_animal), ZERO))
+    group_total_cost = _quantize(sum((item["cost_hnl"] for item in by_animal), ZERO))
 
     return {
         "from_date": from_date,
         "to_date": to_date,
         "group_total_kg": group_total,
+        "group_total_cost_hnl": group_total_cost,
         "by_animal": by_animal,
         "by_stage": by_stage,
     }

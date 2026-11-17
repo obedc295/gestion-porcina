@@ -158,6 +158,7 @@ class FeedingRecordAnimalResponse(BaseModel):
     stage_id: uuid.UUID | None = None
     stage_name: str | None = None
     recipe_version_id_snapshot: uuid.UUID | None = None
+    cost_snapshot: Decimal | None = None
 
 
 class FeedingRecordResponse(BaseModel):
@@ -170,6 +171,7 @@ class FeedingRecordResponse(BaseModel):
     quantity_delivered_kg: Decimal
     leftover_kg: Decimal
     quantity_consumed_kg: Decimal
+    unit_cost_per_kg_snapshot: Decimal | None = None
     status: Literal["posted", "voided"]
     voided_at: datetime | None = None
     voided_by: uuid.UUID | None = None
@@ -199,18 +201,21 @@ class FeedingSummaryAnimal(BaseModel):
     animal_id: uuid.UUID
     animal_code: str
     consumed_kg: Decimal
+    cost_hnl: Decimal
 
 
 class FeedingSummaryStage(BaseModel):
     stage_id: uuid.UUID | None = None
     stage_name: str | None = None
     consumed_kg: Decimal
+    cost_hnl: Decimal
 
 
 class FeedingSummaryResponse(BaseModel):
     from_date: date | None = None
     to_date: date | None = None
     group_total_kg: Decimal
+    group_total_cost_hnl: Decimal
     by_animal: list[FeedingSummaryAnimal]
     by_stage: list[FeedingSummaryStage]
 

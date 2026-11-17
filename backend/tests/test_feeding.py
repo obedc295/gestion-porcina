@@ -96,7 +96,40 @@ def _setup_program(client: TestClient) -> dict:
 def _create_feed_product(client: TestClient) -> dict:
     response = client.post("/api/v1/production/feed-products", json={"name": "Concentrado etapa"})
     assert response.status_code == 201, response.text
-    return response.json()
+    product = response.json()
+    _seed_feed_stock(product["id"])
+    return product
+
+
+def _seed_feed_stock(product_id: str, quantity_kg: str = "10000", unit_cost: str = "12.5") -> None:
+    """Stock inicial de concentrado para que el consumo pueda descontarse.
+
+    Usa un ajuste de inventario de prueba (datos ficticios, no reales).
+    """
+    import uuid as uuid_lib
+
+    from sqlalchemy import select
+
+    from app.core.database import SessionLocal
+    from app.models.user import User
+    from app.services.inventory import register_movement
+
+    with SessionLocal() as db:
+        user = db.scalar(select(User).order_by(User.created_at).limit(1))
+        assert user is not None, "Se requiere un usuario para sembrar stock de prueba"
+        register_movement(
+            db,
+            movement_date=date(2000, 1, 1),
+            item_type="feed_product",
+            feed_product_id=uuid_lib.UUID(product_id),
+            quantity_kg=Decimal(quantity_kg),
+            unit_cost_per_kg=Decimal(unit_cost),
+            movement_type="adjustment_in",
+            notes="Stock inicial de prueba",
+            idempotency_key=f"seed-feed-stock:{product_id}",
+            user_id=user.id,
+        )
+        db.commit()
 
 
 def _record_payload(

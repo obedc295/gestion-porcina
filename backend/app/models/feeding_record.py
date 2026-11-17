@@ -58,6 +58,8 @@ class FeedingRecord(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         Numeric(14, 4), nullable=False, default=Decimal("0"), server_default="0"
     )
     quantity_consumed_kg: Mapped[Decimal] = mapped_column(Numeric(14, 4), nullable=False)
+    # Costo PPM del concentrado al momento de contabilizar el consumo (histórico inmutable).
+    unit_cost_per_kg_snapshot: Mapped[Decimal | None] = mapped_column(Numeric(14, 4))
     status: Mapped[str] = mapped_column(
         String(20), nullable=False, default="posted", server_default=text("'posted'"), index=True
     )
@@ -105,6 +107,8 @@ class FeedingRecordAnimal(UUIDPrimaryKeyMixin, Base):
         Numeric(14, 4), nullable=False, default=Decimal("0"), server_default="0"
     )
     consumed_share_kg: Mapped[Decimal] = mapped_column(Numeric(14, 4), nullable=False)
+    # Costo congelado = consumed_share_kg × unit_cost_per_kg_snapshot del registro.
+    cost_snapshot: Mapped[Decimal | None] = mapped_column(Numeric(14, 4))
     allocation_method: Mapped[str] = mapped_column(String(20), nullable=False)
     stage_id_snapshot: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("feeding_stages.id"), index=True
