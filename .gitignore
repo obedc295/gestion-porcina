@@ -25,6 +25,7 @@ htmlcov/
 node_modules/
 dist/
 build/
+*.tsbuildinfo
 
 # Archivos temporales
 *.log

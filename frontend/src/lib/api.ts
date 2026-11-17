@@ -36,6 +36,20 @@ import type {
   RecipeVersion,
   RecipeVersionPayload,
 } from "../types/recipe"
+import type {
+  AnimalCostsReport,
+  AnimalCostsReportFilters,
+  AnimalFeedingCosts,
+  Expense,
+  ExpenseCategory,
+  ExpenseCategoryPatch,
+  ExpenseCategoryPayload,
+  ExpenseFilters,
+  ExpenseHistoryEntry,
+  ExpenseListResponse,
+  ExpensePayload,
+  ExpenseUpdatePayload,
+} from "../types/expense"
 
 const API_URL = import.meta.env.VITE_API_BASE_URL ?? "http://localhost:8000/api/v1"
 
@@ -356,6 +370,79 @@ export const api = {
     const params = new URLSearchParams({ date })
     for (const id of animalIds ?? []) params.append("animal_ids", id)
     return request<FeedingSuggestion>(`/feeding/suggestions?${params.toString()}`)
+  },
+
+  // --- Gastos y categorías ---
+  listExpenseCategories(includeInactive = true) {
+    const params = new URLSearchParams()
+    params.set("include_inactive", String(includeInactive))
+    return request<ExpenseCategory[]>(`/expense-categories?${params.toString()}`)
+  },
+  createExpenseCategory(payload: ExpenseCategoryPayload) {
+    return request<ExpenseCategory>("/expense-categories", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    })
+  },
+  updateExpenseCategory(id: string, payload: ExpenseCategoryPatch) {
+    return request<ExpenseCategory>(`/expense-categories/${id}`, {
+      method: "PATCH",
+      body: JSON.stringify(payload),
+    })
+  },
+  listExpenses(filters: ExpenseFilters = {}) {
+    const params = new URLSearchParams()
+    if (filters.from_date) params.set("from_date", filters.from_date)
+    if (filters.to_date) params.set("to_date", filters.to_date)
+    if (filters.category_id) params.set("category_id", filters.category_id)
+    if (filters.animal_id) params.set("animal_id", filters.animal_id)
+    if (filters.status) params.set("status", filters.status)
+    params.set("page", String(filters.page ?? 1))
+    params.set("page_size", String(filters.page_size ?? 50))
+    return request<ExpenseListResponse>(`/expenses?${params.toString()}`)
+  },
+  getExpense(id: string) {
+    return request<Expense>(`/expenses/${id}`)
+  },
+  createExpense(payload: ExpensePayload) {
+    return request<Expense>("/expenses", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    })
+  },
+  updateExpense(id: string, payload: ExpenseUpdatePayload) {
+    return request<Expense>(`/expenses/${id}`, {
+      method: "PATCH",
+      body: JSON.stringify(payload),
+    })
+  },
+  voidExpense(id: string, reason: string) {
+    return request<Expense>(`/expenses/${id}/void`, {
+      method: "POST",
+      body: JSON.stringify({ reason }),
+    })
+  },
+  getExpenseHistory(id: string) {
+    return request<ExpenseHistoryEntry[]>(`/expenses/${id}/history`)
+  },
+
+  // --- Reportes de costos ---
+  getAnimalCostsReport(filters: AnimalCostsReportFilters = {}) {
+    const params = new URLSearchParams()
+    if (filters.from_date) params.set("from_date", filters.from_date)
+    if (filters.to_date) params.set("to_date", filters.to_date)
+    if (filters.animal_id) params.set("animal_id", filters.animal_id)
+    if (filters.stage_id) params.set("stage_id", filters.stage_id)
+    return request<AnimalCostsReport>(`/reports/animal-costs?${params.toString()}`)
+  },
+  getAnimalFeedingCosts(
+    animalId: string,
+    filters: { from_date?: string; to_date?: string } = {},
+  ) {
+    const params = new URLSearchParams()
+    if (filters.from_date) params.set("from_date", filters.from_date)
+    if (filters.to_date) params.set("to_date", filters.to_date)
+    return request<AnimalFeedingCosts>(`/animals/${animalId}/feeding-costs?${params.toString()}`)
   },
 }
 

@@ -1,4 +1,14 @@
-import { Beaker, Factory, Home, LogOut, Package, ShoppingBasket, Wheat } from "lucide-react"
+import {
+  Beaker,
+  Calculator,
+  Factory,
+  Home,
+  LogOut,
+  Package,
+  Receipt,
+  ShoppingBasket,
+  Wheat,
+} from "lucide-react"
 import { NavLink, Outlet } from "react-router-dom"
 
 import { useAuth } from "../auth/AuthContext"
@@ -12,6 +22,8 @@ const navItems = [
   { to: "/compras", label: "Compras", icon: Package },
   { to: "/formulas", label: "Fórmulas", icon: Beaker },
   { to: "/fabricacion", label: "Fabricar", icon: Factory },
+  { to: "/gastos", label: "Gastos", icon: Receipt },
+  { to: "/costos", label: "Costos", icon: Calculator },
 ]
 
 function navClass({ isActive }: { isActive: boolean }) {
@@ -71,7 +83,7 @@ export function AppShell() {
         className="fixed inset-x-0 bottom-0 z-20 border-t border-[#E2E8E3] bg-white px-2 py-1.5 lg:hidden"
         aria-label="Navegación móvil"
       >
-        <div className="mx-auto grid max-w-3xl grid-cols-3 gap-1 sm:grid-cols-6">
+        <div className="mx-auto grid max-w-3xl grid-cols-4 gap-1 sm:grid-cols-8">
           {navItems.map((item) => (
             <NavLink
               key={item.to}

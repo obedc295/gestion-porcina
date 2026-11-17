@@ -53,6 +53,7 @@ export interface FeedingRecordAnimal {
   delivered_share_kg: string
   leftover_share_kg: string
   consumed_share_kg: string
+  cost_snapshot: string | null
   allocation_method: string
   stage_id: string | null
   stage_name: string | null
@@ -69,6 +70,7 @@ export interface FeedingRecord {
   quantity_delivered_kg: string
   leftover_kg: string
   quantity_consumed_kg: string
+  unit_cost_per_kg_snapshot: string | null
   status: FeedingRecordStatus
   voided_at: string | null
   voided_by: string | null
@@ -122,18 +124,21 @@ export interface FeedingSummaryAnimal {
   animal_id: string
   animal_code: string
   consumed_kg: string
+  cost_hnl: string
 }
 
 export interface FeedingSummaryStage {
   stage_id: string | null
   stage_name: string | null
   consumed_kg: string
+  cost_hnl: string
 }
 
 export interface FeedingSummary {
   from_date: string | null
   to_date: string | null
   group_total_kg: string
+  group_total_cost_hnl: string
   by_animal: FeedingSummaryAnimal[]
   by_stage: FeedingSummaryStage[]
 }
