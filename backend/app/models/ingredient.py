@@ -68,6 +68,7 @@ class IngredientPurchase(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     )
     total_cost: Mapped[Decimal] = mapped_column(Numeric(14, 4), nullable=False)
     notes: Mapped[str | None] = mapped_column(Text)
+    idempotency_key: Mapped[str | None] = mapped_column(String(100), unique=True, index=True)
     created_by: Mapped[uuid.UUID] = mapped_column(
         ForeignKey("users.id"), index=True, nullable=False
     )

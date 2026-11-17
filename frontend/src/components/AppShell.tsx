@@ -1,4 +1,4 @@
-import { Home, LogOut, Plus } from "lucide-react"
+import { Beaker, Factory, Home, LogOut, Package, ShoppingBasket, Wheat } from "lucide-react"
 import { NavLink, Outlet } from "react-router-dom"
 
 import { useAuth } from "../auth/AuthContext"
@@ -7,7 +7,11 @@ import { cn } from "../lib/utils"
 
 const navItems = [
   { to: "/animales", label: "Cerdos", icon: Home },
-  { to: "/animales/nuevo", label: "Nuevo cerdo", icon: Plus },
+  { to: "/alimentacion/registro", label: "Alimentar", icon: Wheat },
+  { to: "/ingredientes", label: "Ingredientes", icon: ShoppingBasket },
+  { to: "/compras", label: "Compras", icon: Package },
+  { to: "/formulas", label: "Fórmulas", icon: Beaker },
+  { to: "/fabricacion", label: "Fabricar", icon: Factory },
 ]
 
 function navClass({ isActive }: { isActive: boolean }) {
@@ -33,7 +37,7 @@ export function AppShell() {
             <span className="truncate text-base font-semibold">Gestión Porcina</span>
           </NavLink>
 
-          <nav className="hidden items-center gap-1 sm:flex" aria-label="Navegación principal">
+          <nav className="hidden items-center gap-1 lg:flex" aria-label="Navegación principal">
             {navItems.map((item) => (
               <NavLink key={item.to} to={item.to} className={navClass} end>
                 <item.icon className="h-4 w-4" aria-hidden="true" />
@@ -64,10 +68,10 @@ export function AppShell() {
       </main>
 
       <nav
-        className="fixed inset-x-0 bottom-0 z-20 border-t border-[#E2E8E3] bg-white px-3 py-1.5 sm:hidden"
+        className="fixed inset-x-0 bottom-0 z-20 border-t border-[#E2E8E3] bg-white px-2 py-1.5 lg:hidden"
         aria-label="Navegación móvil"
       >
-        <div className="mx-auto grid max-w-md grid-cols-2">
+        <div className="mx-auto grid max-w-3xl grid-cols-3 gap-1 sm:grid-cols-6">
           {navItems.map((item) => (
             <NavLink
               key={item.to}
@@ -75,13 +79,13 @@ export function AppShell() {
               end
               className={({ isActive }) =>
                 cn(
-                  "flex min-h-14 flex-col items-center justify-center gap-1 rounded-lg text-xs font-medium",
-                  isActive ? "text-[#174B3A]" : "text-[#66736A]",
+                  "flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-lg px-1 text-[11px] font-medium",
+                  isActive ? "bg-[#E5F0E8] text-[#174B3A]" : "text-[#66736A]",
                 )
               }
             >
-              <item.icon className="h-5 w-5" aria-hidden="true" />
-              {item.label}
+              <item.icon className="h-4 w-4" aria-hidden="true" />
+              <span className="truncate">{item.label}</span>
             </NavLink>
           ))}
         </div>

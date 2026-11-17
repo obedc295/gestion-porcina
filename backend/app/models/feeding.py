@@ -40,12 +40,19 @@ class FeedingStage(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     __tablename__ = "feeding_stages"
     __table_args__ = (
         CheckConstraint("start_age_day >= 0", name="ck_feeding_stages_start_age"),
-        CheckConstraint("end_age_day >= start_age_day", name="ck_feeding_stages_age_range"),
+        # Rangos semiabiertos [start_age_day, end_age_day) para evitar
+        # solapamientos en los límites (docs/06 §2, supuesto D-001).
+        CheckConstraint("end_age_day > start_age_day", name="ck_feeding_stages_age_range"),
         CheckConstraint("sort_order >= 0", name="ck_feeding_stages_sort_order"),
         CheckConstraint("daily_ration_kg_per_animal >= 0", name="ck_feeding_stages_daily_ration"),
         CheckConstraint(
             "ration_type = 'planned_per_animal_per_day'",
             name="ck_feeding_stages_ration_type",
+        ),
+        CheckConstraint(
+            "production_purpose IS NULL OR production_purpose IN "
+            "('fattening', 'breeding_female', 'breeding_male', 'other')",
+            name="ck_feeding_stages_production_purpose",
         ),
     )
 
@@ -58,6 +65,9 @@ class FeedingStage(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     end_age_day: Mapped[int] = mapped_column(Integer, nullable=False)
     daily_ration_kg_per_animal: Mapped[Decimal] = mapped_column(Numeric(14, 4), nullable=False)
     ration_type: Mapped[str] = mapped_column(String(40), nullable=False)
+    # NULL = aplica a todas las finalidades; permite rutas que se bifurcan
+    # según el destino productivo del animal (supuesto D-018).
+    production_purpose: Mapped[str | None] = mapped_column(String(32))
     recipe_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey(
             "recipes.id",

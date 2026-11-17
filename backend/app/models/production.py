@@ -78,6 +78,7 @@ class ProductionBatch(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         String(20), nullable=False, default="posted", server_default="posted", index=True
     )
     notes: Mapped[str | None] = mapped_column(Text)
+    idempotency_key: Mapped[str | None] = mapped_column(String(100), unique=True, index=True)
     created_by: Mapped[uuid.UUID] = mapped_column(
         ForeignKey("users.id"), index=True, nullable=False
     )

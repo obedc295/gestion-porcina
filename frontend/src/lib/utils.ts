@@ -36,3 +36,42 @@ export function todayInputValue() {
   const day = String(now.getDate()).padStart(2, "0")
   return `${year}-${month}-${day}`
 }
+
+const moneyFormatter = new Intl.NumberFormat("es-HN", {
+  style: "currency",
+  currency: "HNL",
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+})
+
+const quantityFormatter = new Intl.NumberFormat("es-HN", {
+  maximumFractionDigits: 4,
+})
+
+export function formatMoney(value: string | number | null | undefined) {
+  if (value === null || value === undefined || value === "") return "—"
+  const amount = typeof value === "number" ? value : Number(value)
+  if (Number.isNaN(amount)) return "—"
+  return moneyFormatter.format(amount)
+}
+
+export function formatKg(value: string | number | null | undefined, unit = "kg") {
+  if (value === null || value === undefined || value === "") return "—"
+  const amount = typeof value === "number" ? value : Number(value)
+  if (Number.isNaN(amount)) return "—"
+  return `${quantityFormatter.format(amount)} ${unit}`
+}
+
+export function formatPercent(value: string | number | null | undefined) {
+  if (value === null || value === undefined || value === "") return "—"
+  const amount = typeof value === "number" ? value : Number(value)
+  if (Number.isNaN(amount)) return "—"
+  return `${amount.toFixed(2)} %`
+}
+
+export function newIdempotencyKey() {
+  if (typeof crypto !== "undefined" && "randomUUID" in crypto) {
+    return crypto.randomUUID()
+  }
+  return `k-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`
+}

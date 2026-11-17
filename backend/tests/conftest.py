@@ -72,7 +72,9 @@ def reset_authentication_state() -> Generator[None, None, None]:
         connection.execute(
             text(
                 "TRUNCATE TABLE animal_stage_assignments, animals, "
-                "audit_logs, auth_sessions, users CASCADE"
+                "audit_logs, auth_sessions, users, ingredients, suppliers, "
+                "feed_products, recipes, feeding_record_animals, feeding_records, "
+                "feeding_stages, feeding_programs CASCADE"
             )
         )
     reset_login_rate_limit()

@@ -7,6 +7,35 @@ import type {
   AnimalStatus,
   AuthUser,
 } from "../types/animal"
+import type {
+  FeedingStage,
+  Ingredient,
+  IngredientPayload,
+  PriceHistoryEntry,
+  Purchase,
+  PurchasePayload,
+  Supplier,
+  SupplierPayload,
+} from "../types/ingredient"
+import type { FeedProduct, ProductionBatch, ProductionBatchPayload } from "../types/production"
+import type {
+  FeedingProgram,
+  FeedingProgramPayload,
+  FeedingRecord,
+  FeedingRecordFilters,
+  FeedingRecordListResponse,
+  FeedingRecordPayload,
+  FeedingStagePayload,
+  FeedingSummary,
+  FeedingSuggestion,
+} from "../types/feeding"
+import type {
+  Recipe,
+  RecipeCostEstimate,
+  RecipePayload,
+  RecipeVersion,
+  RecipeVersionPayload,
+} from "../types/recipe"
 
 const API_URL = import.meta.env.VITE_API_BASE_URL ?? "http://localhost:8000/api/v1"
 
@@ -139,6 +168,194 @@ export const api = {
   },
   getAnimalHistory(id: string) {
     return request<AnimalHistoryEntry[]>(`/animals/${id}/history`)
+  },
+
+  // --- Catálogo: ingredientes, proveedores y compras ---
+  listIngredients() {
+    return request<Ingredient[]>("/catalog/ingredients")
+  },
+  getIngredient(id: string) {
+    return request<Ingredient>(`/catalog/ingredients/${id}`)
+  },
+  createIngredient(payload: IngredientPayload) {
+    return request<Ingredient>("/catalog/ingredients", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    })
+  },
+  updateIngredient(id: string, payload: Partial<IngredientPayload>) {
+    return request<Ingredient>(`/catalog/ingredients/${id}`, {
+      method: "PATCH",
+      body: JSON.stringify(payload),
+    })
+  },
+  getIngredientPriceHistory(id: string) {
+    return request<PriceHistoryEntry[]>(`/catalog/ingredients/${id}/price-history`)
+  },
+  listSuppliers() {
+    return request<Supplier[]>("/catalog/suppliers")
+  },
+  createSupplier(payload: SupplierPayload) {
+    return request<Supplier>("/catalog/suppliers", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    })
+  },
+  listPurchases() {
+    return request<Purchase[]>("/catalog/purchases")
+  },
+  getPurchase(id: string) {
+    return request<Purchase>(`/catalog/purchases/${id}`)
+  },
+  createPurchase(payload: PurchasePayload) {
+    return request<Purchase>("/catalog/purchases", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    })
+  },
+  voidPurchase(id: string) {
+    return request<Purchase>(`/catalog/purchases/${id}/void`, { method: "POST" })
+  },
+  listStages() {
+    return request<FeedingStage[]>("/catalog/stages")
+  },
+
+  // --- Fórmulas (recetas) ---
+  listRecipes() {
+    return request<Recipe[]>("/recipes")
+  },
+  getRecipe(id: string) {
+    return request<Recipe>(`/recipes/${id}`)
+  },
+  createRecipe(payload: RecipePayload) {
+    return request<Recipe>("/recipes", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    })
+  },
+  updateRecipe(id: string, payload: Partial<RecipePayload>) {
+    return request<Recipe>(`/recipes/${id}`, {
+      method: "PATCH",
+      body: JSON.stringify(payload),
+    })
+  },
+  listRecipeVersions(recipeId: string) {
+    return request<RecipeVersion[]>(`/recipes/${recipeId}/versions`)
+  },
+  createRecipeVersion(recipeId: string, payload: RecipeVersionPayload) {
+    return request<RecipeVersion>(`/recipes/${recipeId}/versions`, {
+      method: "POST",
+      body: JSON.stringify(payload),
+    })
+  },
+  getRecipeCostEstimate(recipeId: string, versionId: string) {
+    return request<RecipeCostEstimate>(`/recipes/${recipeId}/versions/${versionId}/cost-estimate`)
+  },
+
+  // --- Fabricación de concentrado ---
+  listFeedProducts() {
+    return request<FeedProduct[]>("/production/feed-products")
+  },
+  createFeedProduct(payload: { name: string }) {
+    return request<FeedProduct>("/production/feed-products", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    })
+  },
+  listProductionBatches() {
+    return request<ProductionBatch[]>("/production/batches")
+  },
+  getProductionBatch(id: string) {
+    return request<ProductionBatch>(`/production/batches/${id}`)
+  },
+  createProductionBatch(payload: ProductionBatchPayload) {
+    return request<ProductionBatch>("/production/batches", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    })
+  },
+  voidProductionBatch(id: string) {
+    return request<ProductionBatch>(`/production/batches/${id}/void`, { method: "POST" })
+  },
+
+  // --- Programa de alimentación y etapas ---
+  listFeedingPrograms() {
+    return request<FeedingProgram[]>("/feeding-programs")
+  },
+  createFeedingProgram(payload: FeedingProgramPayload) {
+    return request<FeedingProgram>("/feeding-programs", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    })
+  },
+  updateFeedingProgram(id: string, payload: Partial<FeedingProgramPayload>) {
+    return request<FeedingProgram>(`/feeding-programs/${id}`, {
+      method: "PATCH",
+      body: JSON.stringify(payload),
+    })
+  },
+  activateFeedingProgram(id: string) {
+    return request<FeedingProgram>(`/feeding-programs/${id}/activate`, { method: "POST" })
+  },
+  createFeedingStage(programId: string, payload: FeedingStagePayload) {
+    return request<FeedingProgram>(`/feeding-programs/${programId}/stages`, {
+      method: "POST",
+      body: JSON.stringify(payload),
+    })
+  },
+  updateFeedingStage(stageId: string, payload: Partial<FeedingStagePayload>) {
+    return request<FeedingProgram>(`/feeding-stages/${stageId}`, {
+      method: "PATCH",
+      body: JSON.stringify(payload),
+    })
+  },
+
+  // --- Alimentación diaria ---
+  listFeedingRecords(filters: FeedingRecordFilters = {}) {
+    const params = new URLSearchParams()
+    if (filters.animal_id) params.set("animal_id", filters.animal_id)
+    if (filters.from_date) params.set("from_date", filters.from_date)
+    if (filters.to_date) params.set("to_date", filters.to_date)
+    if (filters.status) params.set("status", filters.status)
+    params.set("page", String(filters.page ?? 1))
+    params.set("page_size", String(filters.page_size ?? 20))
+    return request<FeedingRecordListResponse>(`/feeding-records?${params.toString()}`)
+  },
+  getFeedingRecord(id: string) {
+    return request<FeedingRecord>(`/feeding-records/${id}`)
+  },
+  createFeedingRecord(payload: FeedingRecordPayload) {
+    return request<FeedingRecord>("/feeding-records", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    })
+  },
+  voidFeedingRecord(id: string, reason: string) {
+    return request<FeedingRecord>(`/feeding-records/${id}/void`, {
+      method: "POST",
+      body: JSON.stringify({ reason }),
+    })
+  },
+  correctFeedingRecord(id: string, reason: string, record: FeedingRecordPayload) {
+    return request<FeedingRecord>(`/feeding-records/${id}/correct`, {
+      method: "POST",
+      body: JSON.stringify({ reason, record }),
+    })
+  },
+  getFeedingSummary(
+    filters: { from_date?: string; to_date?: string; animal_id?: string; stage_id?: string } = {},
+  ) {
+    const params = new URLSearchParams()
+    if (filters.from_date) params.set("from_date", filters.from_date)
+    if (filters.to_date) params.set("to_date", filters.to_date)
+    if (filters.animal_id) params.set("animal_id", filters.animal_id)
+    if (filters.stage_id) params.set("stage_id", filters.stage_id)
+    return request<FeedingSummary>(`/feeding/summary?${params.toString()}`)
+  },
+  getFeedingSuggestions(date: string, animalIds?: string[]) {
+    const params = new URLSearchParams({ date })
+    for (const id of animalIds ?? []) params.append("animal_ids", id)
+    return request<FeedingSuggestion>(`/feeding/suggestions?${params.toString()}`)
   },
 }
 
