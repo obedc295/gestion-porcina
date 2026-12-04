@@ -2,7 +2,7 @@
 *.md
 
 # Excepción: las skills de OpenCode son configuración, no documentación
-!.opencode/skills/*/SKILL.md
+!.opencode/skills/*
 
 # Variables de entorno y secretos
 .env
