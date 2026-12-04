@@ -30,3 +30,5 @@ build/
 # Archivos temporales
 *.log
 .DS_Store
+
+docs/

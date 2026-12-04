@@ -34,6 +34,13 @@ export interface ExpenseCategoryPatch {
   is_active?: boolean
 }
 
+export interface ExpenseAllocation {
+  animal_id: string
+  animal_code: string | null
+  allocated_amount: string
+  allocation_basis_snapshot: Record<string, unknown> | null
+}
+
 export interface Expense {
   id: string
   expense_date: string
@@ -54,6 +61,7 @@ export interface Expense {
   created_by: string
   created_at: string
   updated_at: string
+  allocations: ExpenseAllocation[]
 }
 
 export interface ExpensePayload {
@@ -108,6 +116,7 @@ export interface AnimalCostRow {
   animal_code: string
   feeding_cost_hnl: string
   direct_expense_hnl: string
+  shared_expense_hnl: string
   total_hnl: string
 }
 

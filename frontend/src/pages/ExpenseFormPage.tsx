@@ -69,7 +69,7 @@ export function ExpenseFormPage() {
 
   const animalsQuery = useQuery({
     queryKey: ["animals", "all", "expense-select"],
-    queryFn: () => api.listAnimals({ page: 1, page_size: 200 }),
+    queryFn: () => api.listAnimals({ page: 1, page_size: 20 }),
   })
 
   const {

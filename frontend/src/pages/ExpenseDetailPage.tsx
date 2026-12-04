@@ -166,10 +166,65 @@ export function ExpenseDetailPage() {
           <p className="mt-1 text-xl font-semibold">
             {expense.allocation_method === "direct"
               ? "Directo"
-              : expense.allocation_method ?? "—"}
+              : expense.allocation_method === "equal_animals"
+                ? "Partes iguales"
+                : expense.allocation_method ?? "—"}
           </p>
         </Card>
       </div>
+
+      {expense.cost_behavior === "shared_farm" && expense.allocations.length > 0 ? (
+        <Card className="space-y-3">
+          <h2 className="text-lg font-semibold">Reparto entre cerdos</h2>
+          <p className="text-sm text-[#66736A]">
+            Partes iguales al fecha del gasto; el residuo de redondeo va al primer cerdo por
+            código (D-008).
+          </p>
+          <div className="overflow-x-auto">
+            <table className="min-w-full divide-y divide-[#E2E8E3] text-left text-sm">
+              <thead className="bg-[#F7F9F7] text-xs uppercase tracking-wide text-[#66736A]">
+                <tr>
+                  <th scope="col" className="px-4 py-3 font-semibold">
+                    Cerdo
+                  </th>
+                  <th scope="col" className="px-4 py-3 font-semibold">
+                    Porción
+                  </th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#EEF1EE]">
+                {expense.allocations.map((allocation) => (
+                  <tr key={allocation.animal_id}>
+                    <td className="px-4 py-3 font-semibold">
+                      <Link
+                        to={`/costos?animal_id=${allocation.animal_id}`}
+                        className="text-[#174B3A] hover:underline"
+                      >
+                        {allocation.animal_code ?? allocation.animal_id}
+                      </Link>
+                    </td>
+                    <td className="px-4 py-3 font-medium">
+                      {formatMoney(allocation.allocated_amount)}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+              <tfoot>
+                <tr className="bg-[#F1F5F2]">
+                  <td className="px-4 py-3 font-semibold">Suma de porciones</td>
+                  <td className="px-4 py-3 font-semibold">
+                    {formatMoney(
+                      expense.allocations
+                        .reduce((sum, a) => sum + Number(a.allocated_amount), 0)
+                        .toFixed(4),
+                    )}
+                  </td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+        </Card>
+      ) : null}
 
       {isDirect && expense.animal_id ? (
         <Card>

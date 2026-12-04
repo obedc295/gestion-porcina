@@ -157,17 +157,22 @@ export function CostsReportPage() {
             </div>
             {report.group.shared_pending_distribution ? (
               <p className="rounded-lg border border-[#EAD4A8] bg-[#FFF9EC] p-3 text-sm text-[#7A5212]">
-                Los gastos compartidos aún no se distribuyen entre cerdos (decisión D-008 pendiente).
-                Se muestran en el total del grupo.
+                Hay gastos compartidos sin cerdo elegible al fecha del gasto; permanecen en el
+                total del grupo hasta que existan animales activos.
               </p>
-            ) : null}
+            ) : (
+              <p className="rounded-lg border border-[#D8E0DA] bg-[#F7F9F7] p-3 text-sm text-[#526157]">
+                Los gastos compartidos de granja se reparten en partes iguales entre cerdo activos
+                (D-008). El residuo de redondeo va al primer cerdo por código.
+              </p>
+            )}
           </Card>
 
           <Card className="overflow-hidden p-0">
             <div className="border-b border-[#E2E8E3] px-5 py-4">
               <h2 className="text-lg font-semibold">Costo por cerdo</h2>
               <p className="text-sm text-[#66736A]">
-                Alimentación + gastos directos.{" "}
+                Alimentación + gastos directos + porción compartida.{" "}
                 <Link to="/gastos" className="text-[#174B3A] hover:underline">
                   Ver gastos
                 </Link>
@@ -196,6 +201,9 @@ export function CostsReportPage() {
                         Gastos directos
                       </th>
                       <th scope="col" className="px-4 py-3 font-semibold">
+                        Compartidos
+                      </th>
+                      <th scope="col" className="px-4 py-3 font-semibold">
                         Total
                       </th>
                     </tr>
@@ -216,6 +224,9 @@ export function CostsReportPage() {
                         </td>
                         <td className="px-4 py-3 text-[#526157]">
                           {formatMoney(row.direct_expense_hnl)}
+                        </td>
+                        <td className="px-4 py-3 text-[#526157]">
+                          {formatMoney(row.shared_expense_hnl)}
                         </td>
                         <td className="px-4 py-3 font-medium">{formatMoney(row.total_hnl)}</td>
                       </tr>

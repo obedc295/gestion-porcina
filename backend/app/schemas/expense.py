@@ -62,6 +62,13 @@ class ExpenseVoidRequest(BaseModel):
     reason: str = Field(min_length=1, max_length=500)
 
 
+class ExpenseAllocationResponse(BaseModel):
+    animal_id: uuid.UUID
+    animal_code: str | None = None
+    allocated_amount: Decimal
+    allocation_basis_snapshot: dict | None = None
+
+
 class ExpenseResponse(BaseModel):
     id: uuid.UUID
     expense_date: date
@@ -82,6 +89,7 @@ class ExpenseResponse(BaseModel):
     created_by: uuid.UUID
     created_at: datetime
     updated_at: datetime
+    allocations: list[ExpenseAllocationResponse] = []
 
 
 class ExpenseListResponse(BaseModel):
@@ -101,6 +109,7 @@ class AnimalCostRow(BaseModel):
     animal_code: str
     feeding_cost_hnl: Decimal
     direct_expense_hnl: Decimal
+    shared_expense_hnl: Decimal
     total_hnl: Decimal
 
 
