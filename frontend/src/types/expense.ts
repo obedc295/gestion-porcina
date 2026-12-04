@@ -1,8 +1,7 @@
+import type { StageCostRow } from "./report"
+
 export type CostBehavior =
-  | "direct_animal"
-  | "shared_farm"
-  | "inventory_related"
-  | "production_overhead"
+  "direct_animal" | "shared_farm" | "inventory_related" | "production_overhead"
 
 export type ExpenseStatus = "posted" | "voided"
 
@@ -109,50 +108,6 @@ export interface ExpenseHistoryEntry {
   before_data: Record<string, unknown> | null
   after_data: Record<string, unknown> | null
   created_at: string
-}
-
-export interface AnimalCostRow {
-  animal_id: string
-  animal_code: string
-  feeding_cost_hnl: string
-  direct_expense_hnl: string
-  shared_expense_hnl: string
-  total_hnl: string
-}
-
-export interface StageCostRow {
-  stage_id: string | null
-  stage_name: string | null
-  feeding_cost_hnl: string
-}
-
-export interface GroupCostTotals {
-  feeding_cost_hnl: string
-  expenses_direct_animal_hnl: string
-  expenses_shared_farm_hnl: string
-  expenses_inventory_related_hnl: string
-  expenses_production_overhead_hnl: string
-  expenses_total_hnl: string
-  animal_assigned_total_hnl: string
-  undistributed_total_hnl: string
-  total_hnl: string
-  shared_pending_distribution: boolean
-}
-
-export interface AnimalCostsReport {
-  from_date: string | null
-  to_date: string | null
-  by_animal: AnimalCostRow[]
-  by_stage: StageCostRow[]
-  group: GroupCostTotals
-  notes: string[]
-}
-
-export interface AnimalCostsReportFilters {
-  from_date?: string
-  to_date?: string
-  animal_id?: string
-  stage_id?: string
 }
 
 export interface AnimalFeedingCostItem {

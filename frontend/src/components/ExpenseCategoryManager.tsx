@@ -5,14 +5,7 @@ import { useState } from "react"
 import { api, apiErrorMessage } from "../lib/api"
 import { COST_BEHAVIOR_LABELS } from "../types/expense"
 import type { CostBehavior, ExpenseCategory } from "../types/expense"
-import {
-  Button,
-  Card,
-  ErrorState,
-  Field,
-  Input,
-  Select,
-} from "../components/ui"
+import { Button, Card, ErrorState, Field, Input, Select } from "../components/ui"
 
 const BEHAVIOR_OPTIONS = Object.entries(COST_BEHAVIOR_LABELS) as [
   CostBehavior,
@@ -172,7 +165,10 @@ export function ExpenseCategoryManager() {
       {categories.length > 0 ? (
         <ul className="divide-y divide-[#EEF1EE]">
           {categories.map((category) => (
-            <li key={category.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
+            <li
+              key={category.id}
+              className="flex flex-wrap items-center justify-between gap-3 py-3"
+            >
               <div className="min-w-0">
                 <p className="truncate text-sm font-medium">
                   {category.name}

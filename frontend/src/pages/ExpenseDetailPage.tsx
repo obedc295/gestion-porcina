@@ -129,7 +129,9 @@ export function ExpenseDetailPage() {
             conserva para auditoría; el monto ya no cuenta en los totales.
           </p>
           {expense.voided_at ? (
-            <p className="mt-1 text-xs text-[#9B2C2C]">Anulado el {formatDateTime(expense.voided_at)}</p>
+            <p className="mt-1 text-xs text-[#9B2C2C]">
+              Anulado el {formatDateTime(expense.voided_at)}
+            </p>
           ) : null}
         </Card>
       ) : null}
@@ -168,7 +170,7 @@ export function ExpenseDetailPage() {
               ? "Directo"
               : expense.allocation_method === "equal_animals"
                 ? "Partes iguales"
-                : expense.allocation_method ?? "—"}
+                : (expense.allocation_method ?? "—")}
           </p>
         </Card>
       </div>
@@ -177,8 +179,8 @@ export function ExpenseDetailPage() {
         <Card className="space-y-3">
           <h2 className="text-lg font-semibold">Reparto entre cerdos</h2>
           <p className="text-sm text-[#66736A]">
-            Partes iguales al fecha del gasto; el residuo de redondeo va al primer cerdo por
-            código (D-008).
+            Partes iguales al fecha del gasto; el residuo de redondeo va al primer cerdo por código
+            (D-008).
           </p>
           <div className="overflow-x-auto">
             <table className="min-w-full divide-y divide-[#E2E8E3] text-left text-sm">
@@ -197,7 +199,7 @@ export function ExpenseDetailPage() {
                   <tr key={allocation.animal_id}>
                     <td className="px-4 py-3 font-semibold">
                       <Link
-                        to={`/costos?animal_id=${allocation.animal_id}`}
+                        to={`/reportes?r=costo-acumulado&animal_id=${allocation.animal_id}`}
                         className="text-[#174B3A] hover:underline"
                       >
                         {allocation.animal_code ?? allocation.animal_id}
@@ -229,7 +231,7 @@ export function ExpenseDetailPage() {
       {isDirect && expense.animal_id ? (
         <Card>
           <Link
-            to={`/costos?animal_id=${expense.animal_id}`}
+            to={`/reportes?r=costo-acumulado&animal_id=${expense.animal_id}`}
             className="text-sm font-medium text-[#174B3A] hover:underline"
           >
             Ver costos de este cerdo →
@@ -245,9 +247,7 @@ export function ExpenseDetailPage() {
         {historyQuery.isPending ? (
           <p className="text-sm text-[#66736A]">Cargando historial…</p>
         ) : null}
-        {historyQuery.isError ? (
-          <ErrorState message={apiErrorMessage(historyQuery.error)} />
-        ) : null}
+        {historyQuery.isError ? <ErrorState message={apiErrorMessage(historyQuery.error)} /> : null}
         {historyQuery.data?.length === 0 ? (
           <p className="text-sm text-[#66736A]">Todavía no hay cambios registrados.</p>
         ) : null}

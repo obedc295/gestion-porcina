@@ -175,7 +175,12 @@ export function ExpenseFormPage() {
         <Card className="space-y-5">
           <h2 className="text-lg font-semibold">Datos del gasto</h2>
           <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="Fecha" htmlFor="expense_date" required error={errors.expense_date?.message}>
+            <Field
+              label="Fecha"
+              htmlFor="expense_date"
+              required
+              error={errors.expense_date?.message}
+            >
               <Input id="expense_date" type="date" required {...register("expense_date")} />
             </Field>
 
@@ -213,9 +218,7 @@ export function ExpenseFormPage() {
               htmlFor="animal_id"
               required
               error={
-                submitCount > 0 && !animalId
-                  ? "Selecciona el cerdo."
-                  : errors.animal_id?.message
+                submitCount > 0 && !animalId ? "Selecciona el cerdo." : errors.animal_id?.message
               }
               hint="Gasto directo: se asigna a este animal."
             >
@@ -263,8 +266,8 @@ export function ExpenseFormPage() {
           {selectedCategory && !requiresAnimal ? (
             <p className="rounded-lg bg-[#F1F5F2] p-3 text-sm text-[#526157]">
               Este gasto se acumula en el total del grupo (
-              {COST_BEHAVIOR_LABELS[selectedCategory.cost_behavior].toLowerCase()}). La
-              distribución entre cerdos está pendiente de definición (D-008).
+              {COST_BEHAVIOR_LABELS[selectedCategory.cost_behavior].toLowerCase()}). La distribución
+              entre cerdos está pendiente de definición (D-008).
             </p>
           ) : null}
         </Card>

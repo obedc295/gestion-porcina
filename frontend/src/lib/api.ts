@@ -37,8 +37,6 @@ import type {
   RecipeVersionPayload,
 } from "../types/recipe"
 import type {
-  AnimalCostsReport,
-  AnimalCostsReportFilters,
   AnimalFeedingCosts,
   Expense,
   ExpenseCategory,
@@ -50,6 +48,23 @@ import type {
   ExpensePayload,
   ExpenseUpdatePayload,
 } from "../types/expense"
+import type {
+  AnimalCostsReport,
+  AnimalCostsReportFilters,
+  ComparisonReport,
+  ConsumptionByAnimalReport,
+  ConsumptionByStageReport,
+  CostByStageReport,
+  DailyConsumptionReport,
+  ExpensesByCategoryReport,
+  FeedingCostByAnimalReport,
+  GroupConsumptionReport,
+  HistoryFilters,
+  HistoryReport,
+  IngredientCostsReport,
+  ProductionCostPerBagReport,
+  ReportFilters,
+} from "../types/report"
 
 const API_URL = import.meta.env.VITE_API_BASE_URL ?? "http://localhost:8000/api/v1"
 
@@ -426,24 +441,120 @@ export const api = {
     return request<ExpenseHistoryEntry[]>(`/expenses/${id}/history`)
   },
 
-  // --- Reportes de costos ---
+  // --- Reportes ---
   getAnimalCostsReport(filters: AnimalCostsReportFilters = {}) {
-    const params = new URLSearchParams()
-    if (filters.from_date) params.set("from_date", filters.from_date)
-    if (filters.to_date) params.set("to_date", filters.to_date)
-    if (filters.animal_id) params.set("animal_id", filters.animal_id)
-    if (filters.stage_id) params.set("stage_id", filters.stage_id)
-    return request<AnimalCostsReport>(`/reports/animal-costs?${params.toString()}`)
+    return request<AnimalCostsReport>(`/reports/animal-costs?${reportParams(filters).toString()}`)
   },
-  getAnimalFeedingCosts(
-    animalId: string,
-    filters: { from_date?: string; to_date?: string } = {},
-  ) {
+  getConsumptionDailyReport(filters: ReportFilters = {}) {
+    return request<DailyConsumptionReport>(
+      `/reports/consumption/daily?${reportParams(filters).toString()}`,
+    )
+  },
+  getConsumptionByAnimalReport(filters: ReportFilters = {}) {
+    return request<ConsumptionByAnimalReport>(
+      `/reports/consumption/by-animal?${reportParams(filters).toString()}`,
+    )
+  },
+  getConsumptionByStageReport(filters: ReportFilters = {}) {
+    return request<ConsumptionByStageReport>(
+      `/reports/consumption/by-stage?${reportParams(filters).toString()}`,
+    )
+  },
+  getGroupConsumptionReport(filters: ReportFilters = {}) {
+    return request<GroupConsumptionReport>(
+      `/reports/consumption/group?${reportParams(filters).toString()}`,
+    )
+  },
+  getProductionCostPerBagReport(filters: ReportFilters = {}) {
+    return request<ProductionCostPerBagReport>(
+      `/reports/production/cost-per-bag?${reportParams(filters).toString()}`,
+    )
+  },
+  getIngredientCostsReport(filters: ReportFilters = {}) {
+    return request<IngredientCostsReport>(
+      `/reports/production/ingredient-costs?${reportParams(filters).toString()}`,
+    )
+  },
+  getFeedingCostByAnimalReport(filters: ReportFilters = {}) {
+    return request<FeedingCostByAnimalReport>(
+      `/reports/feeding/cost-by-animal?${reportParams(filters).toString()}`,
+    )
+  },
+  getCostByStageReport(filters: ReportFilters = {}) {
+    return request<CostByStageReport>(
+      `/reports/feeding/cost-by-stage?${reportParams(filters).toString()}`,
+    )
+  },
+  getExpensesByCategoryReport(filters: ReportFilters = {}) {
+    return request<ExpensesByCategoryReport>(
+      `/reports/expenses/by-category?${reportParams(filters).toString()}`,
+    )
+  },
+  getComparisonReport(filters: ReportFilters = {}) {
+    return request<ComparisonReport>(`/reports/comparison?${reportParams(filters).toString()}`)
+  },
+  getHistoryReport(filters: HistoryFilters = {}) {
+    const params = reportParams(filters)
+    if (filters.entry_type) params.set("entry_type", filters.entry_type)
+    params.set("page", String(filters.page ?? 1))
+    params.set("page_size", String(filters.page_size ?? 20))
+    return request<HistoryReport>(`/reports/history?${params.toString()}`)
+  },
+  getAnimalFeedingCosts(animalId: string, filters: { from_date?: string; to_date?: string } = {}) {
     const params = new URLSearchParams()
     if (filters.from_date) params.set("from_date", filters.from_date)
     if (filters.to_date) params.set("to_date", filters.to_date)
     return request<AnimalFeedingCosts>(`/animals/${animalId}/feeding-costs?${params.toString()}`)
   },
+}
+
+function reportParams(filters: ReportFilters) {
+  const params = new URLSearchParams()
+  if (filters.from_date) params.set("from_date", filters.from_date)
+  if (filters.to_date) params.set("to_date", filters.to_date)
+  if (filters.animal_id) params.set("animal_id", filters.animal_id)
+  if (filters.stage_id) params.set("stage_id", filters.stage_id)
+  if (filters.category_id) params.set("category_id", filters.category_id)
+  return params
+}
+
+function filenameFromDisposition(disposition: string | null, fallback: string) {
+  if (!disposition) return fallback
+  const match = /filename="?([^";]+)"?/i.exec(disposition)
+  return match?.[1] ?? fallback
+}
+
+/** Descarga un reporte en CSV (endpoint con format=csv) y lo guarda en el navegador. */
+export async function downloadReportCsv(path: string, filters: ReportFilters & HistoryFilters) {
+  const params = reportParams(filters)
+  if (filters.entry_type) params.set("entry_type", filters.entry_type)
+  params.set("format", "csv")
+
+  const url = `${API_URL}${path}?${params.toString()}`
+  let response = await fetch(url, { credentials: "include", headers: { Accept: "text/csv" } })
+  if (response.status === 401) {
+    const refreshed = await refreshAccessToken()
+    if (refreshed) {
+      response = await fetch(url, { credentials: "include", headers: { Accept: "text/csv" } })
+    }
+  }
+  if (!response.ok) {
+    throw new ApiError(response.status, await parseError(response))
+  }
+
+  const blob = await response.blob()
+  const filename = filenameFromDisposition(
+    response.headers.get("Content-Disposition"),
+    "reporte.csv",
+  )
+  const objectUrl = URL.createObjectURL(blob)
+  const link = document.createElement("a")
+  link.href = objectUrl
+  link.download = filename
+  document.body.appendChild(link)
+  link.click()
+  link.remove()
+  URL.revokeObjectURL(objectUrl)
 }
 
 export function apiErrorMessage(error: unknown) {

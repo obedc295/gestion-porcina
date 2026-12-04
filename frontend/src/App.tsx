@@ -26,7 +26,7 @@ import { FeedingStagesPage } from "./pages/FeedingStagesPage"
 import { ExpensesListPage } from "./pages/ExpensesListPage"
 import { ExpenseFormPage } from "./pages/ExpenseFormPage"
 import { ExpenseDetailPage } from "./pages/ExpenseDetailPage"
-import { CostsReportPage } from "./pages/CostsReportPage"
+import { CostsRedirect, ReportsPage } from "./pages/ReportsPage"
 import { queryClient } from "./lib/query-client"
 
 export function AppRoutes() {
@@ -59,7 +59,8 @@ export function AppRoutes() {
           <Route path="/gastos/nueva" element={<ExpenseFormPage />} />
           <Route path="/gastos/:id" element={<ExpenseDetailPage />} />
           <Route path="/gastos/:id/editar" element={<ExpenseFormPage />} />
-          <Route path="/costos" element={<CostsReportPage />} />
+          <Route path="/reportes" element={<ReportsPage />} />
+          <Route path="/costos" element={<CostsRedirect />} />
         </Route>
       </Route>
       <Route path="/" element={<Navigate to="/animales" replace />} />

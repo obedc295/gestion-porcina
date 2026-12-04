@@ -7,6 +7,8 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from app.schemas.report import ReportDataFlags
+
 CostBehavior = Literal["direct_animal", "shared_farm", "inventory_related", "production_overhead"]
 ExpenseStatus = Literal["posted", "voided"]
 AllocationMethod = Literal["direct", "equal_animals", "by_feed_consumption", "manual"]
@@ -138,6 +140,7 @@ class AnimalCostsReportResponse(BaseModel):
     by_animal: list[AnimalCostRow]
     by_stage: list[StageCostRow]
     group: GroupCostTotals
+    data_flags: ReportDataFlags
     notes: list[str]
 
 

@@ -1,6 +1,6 @@
 import {
+  BarChart3,
   Beaker,
-  Calculator,
   Factory,
   Home,
   LogOut,
@@ -23,7 +23,7 @@ const navItems = [
   { to: "/formulas", label: "Fórmulas", icon: Beaker },
   { to: "/fabricacion", label: "Fabricar", icon: Factory },
   { to: "/gastos", label: "Gastos", icon: Receipt },
-  { to: "/costos", label: "Costos", icon: Calculator },
+  { to: "/reportes", label: "Reportes", icon: BarChart3 },
 ]
 
 function navClass({ isActive }: { isActive: boolean }) {

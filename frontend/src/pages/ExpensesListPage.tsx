@@ -55,9 +55,9 @@ export function ExpensesListPage() {
         subtitle="Gastos generales, de inventario y gastos directos de animales."
         actions={
           <>
-            <ButtonLink to="/costos" variant="secondary">
+            <ButtonLink to="/reportes?r=costo-acumulado" variant="secondary">
               <Calculator className="h-4 w-4" aria-hidden="true" />
-              Ver costos
+              Reporte de costos
             </ButtonLink>
             <ButtonLink to="/gastos/nueva">
               <Plus className="h-4 w-4" aria-hidden="true" />
@@ -118,9 +118,7 @@ export function ExpensesListPage() {
       </Card>
 
       {expensesQuery.isPending ? <PageSpinner label="Cargando gastos…" /> : null}
-      {expensesQuery.isError ? (
-        <ErrorState message={apiErrorMessage(expensesQuery.error)} />
-      ) : null}
+      {expensesQuery.isError ? <ErrorState message={apiErrorMessage(expensesQuery.error)} /> : null}
 
       {expensesQuery.data && expensesQuery.data.items.length === 0 ? (
         <EmptyState
