@@ -7,6 +7,8 @@ import { api, apiErrorMessage } from "../lib/api"
 import { formatDate, formatDateTime, formatMoney } from "../lib/utils"
 import { COST_BEHAVIOR_LABELS } from "../types/expense"
 import type { ExpenseHistoryEntry } from "../types/expense"
+import { ConfirmDialog } from "../components/ConfirmDialog"
+import { useToast } from "../components/Toast"
 import {
   Button,
   ButtonLink,
@@ -22,6 +24,7 @@ export function ExpenseDetailPage() {
   const { id } = useParams<{ id: string }>()
   const navigate = useNavigate()
   const queryClient = useQueryClient()
+  const toast = useToast()
   const [confirmVoid, setConfirmVoid] = useState(false)
   const [voidReason, setVoidReason] = useState("")
   const [actionError, setActionError] = useState<string | null>(null)
@@ -47,6 +50,7 @@ export function ExpenseDetailPage() {
       void queryClient.invalidateQueries({ queryKey: ["expense-history", expense.id] })
       setConfirmVoid(false)
       setVoidReason("")
+      toast.success("Gasto anulado. El registro se conserva para auditoría.")
     },
     onError: (error) => setActionError(apiErrorMessage(error)),
   })
@@ -74,31 +78,16 @@ export function ExpenseDetailPage() {
         subtitle={`${formatDate(expense.expense_date)} · ${expense.category_name}`}
         actions={
           expense.status === "posted" ? (
-            confirmVoid ? (
-              <div className="flex flex-wrap gap-2">
-                <Button variant="ghost" onClick={() => setConfirmVoid(false)}>
-                  Cancelar
-                </Button>
-                <Button
-                  variant="secondary"
-                  disabled={voidMutation.isPending || !voidReason.trim()}
-                  onClick={() => voidMutation.mutate(voidReason.trim())}
-                >
-                  {voidMutation.isPending ? "Anulando…" : "Confirmar anulación"}
-                </Button>
-              </div>
-            ) : (
-              <>
-                <ButtonLink to={`/gastos/${expense.id}/editar`} variant="secondary">
-                  <Pencil className="h-4 w-4" aria-hidden="true" />
-                  Editar
-                </ButtonLink>
-                <Button variant="secondary" onClick={() => setConfirmVoid(true)}>
-                  <Ban className="h-4 w-4" aria-hidden="true" />
-                  Anular gasto
-                </Button>
-              </>
-            )
+            <>
+              <ButtonLink to={`/gastos/${expense.id}/editar`} variant="secondary">
+                <Pencil className="h-4 w-4" aria-hidden="true" />
+                Editar
+              </ButtonLink>
+              <Button variant="secondary" onClick={() => setConfirmVoid(true)}>
+                <Ban className="h-4 w-4" aria-hidden="true" />
+                Anular gasto
+              </Button>
+            </>
           ) : null
         }
       />
@@ -133,24 +122,6 @@ export function ExpenseDetailPage() {
               Anulado el {formatDateTime(expense.voided_at)}
             </p>
           ) : null}
-        </Card>
-      ) : null}
-
-      {confirmVoid ? (
-        <Card className="border-[#F0D7D7] bg-[#FDF7F7]">
-          <Field
-            label="Motivo de anulación"
-            htmlFor="void_reason"
-            required
-            hint="Obligatorio. No borra el registro; lo marca como anulado."
-          >
-            <Textarea
-              id="void_reason"
-              value={voidReason}
-              onChange={(event) => setVoidReason(event.target.value)}
-              placeholder="Ej. Registro duplicado"
-            />
-          </Field>
         </Card>
       ) : null}
 
@@ -269,6 +240,39 @@ export function ExpenseDetailPage() {
           Volver
         </Button>
       </div>
+
+      <ConfirmDialog
+        open={confirmVoid}
+        title="Anular este gasto"
+        description="El registro no se borra: quedará anulado con motivo y usuario, y dejará de contar en los totales."
+        confirmLabel="Anular gasto"
+        destructive
+        loading={voidMutation.isPending}
+        disabled={!voidReason.trim()}
+        onConfirm={() => voidMutation.mutate(voidReason.trim())}
+        onCancel={() => {
+          setConfirmVoid(false)
+          setVoidReason("")
+          setActionError(null)
+        }}
+      >
+        <div className="space-y-3">
+          <Field
+            label="Motivo de la anulación"
+            htmlFor="void_reason"
+            required
+            hint="Obligatorio. No borra el registro; lo marca como anulado."
+          >
+            <Textarea
+              id="void_reason"
+              value={voidReason}
+              onChange={(event) => setVoidReason(event.target.value)}
+              placeholder="Ej. Registro duplicado"
+            />
+          </Field>
+          {actionError ? <ErrorState message={actionError} /> : null}
+        </div>
+      </ConfirmDialog>
     </div>
   )
 }

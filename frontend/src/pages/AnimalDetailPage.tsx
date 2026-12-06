@@ -13,6 +13,7 @@ import {
 import { api, apiErrorMessage } from "../lib/api"
 import { formatDate, formatDateTime } from "../lib/utils"
 import type { AnimalHistoryEntry, AnimalStatus } from "../types/animal"
+import { ConfirmDialog } from "../components/ConfirmDialog"
 import {
   Button,
   Card,
@@ -38,12 +39,14 @@ export function AnimalDetailPage() {
     enabled: Boolean(id),
   })
   const [selectedStatus, setSelectedStatus] = useState<AnimalStatus | null>(null)
+  const [confirmStatus, setConfirmStatus] = useState(false)
 
   const statusMutation = useMutation({
     mutationFn: (status: AnimalStatus) => api.changeAnimalStatus(id as string, status),
     onSuccess: (animal) => {
       queryClient.setQueryData(["animal", id], animal)
       setSelectedStatus(animal.status)
+      setConfirmStatus(false)
       void queryClient.invalidateQueries({ queryKey: ["animals"] })
       void queryClient.invalidateQueries({ queryKey: ["animal-history", id] })
     },
@@ -143,7 +146,7 @@ export function AnimalDetailPage() {
             <Button
               className="w-full"
               disabled={statusMutation.isPending || statusSelection === animal.status}
-              onClick={() => statusMutation.mutate(statusSelection)}
+              onClick={() => setConfirmStatus(true)}
             >
               {statusMutation.isPending ? "Actualizando…" : "Actualizar estado"}
             </Button>
@@ -188,6 +191,21 @@ export function AnimalDetailPage() {
           </Card>
         </div>
       </div>
+
+      <ConfirmDialog
+        open={confirmStatus}
+        title="Cambiar estado del cerdo"
+        description={`El nuevo estado será “${statusLabel(statusSelection)}”. El historial y los datos del cerdo se conservan; el cambio queda registrado con fecha y usuario.`}
+        confirmLabel="Cambiar estado"
+        destructive={statusSelection !== "active"}
+        loading={statusMutation.isPending}
+        onConfirm={() => statusMutation.mutate(statusSelection)}
+        onCancel={() => setConfirmStatus(false)}
+      >
+        {statusMutation.isError ? (
+          <ErrorState message={apiErrorMessage(statusMutation.error)} />
+        ) : null}
+      </ConfirmDialog>
     </div>
   )
 }

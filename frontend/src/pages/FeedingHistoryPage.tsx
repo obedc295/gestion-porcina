@@ -4,6 +4,8 @@ import { useState, type FormEvent } from "react"
 
 import { api, apiErrorMessage } from "../lib/api"
 import { formatDate, formatKg, formatDateTime, newIdempotencyKey } from "../lib/utils"
+import { ConfirmDialog } from "../components/ConfirmDialog"
+import { useToast } from "../components/Toast"
 import {
   Button,
   ButtonLink,
@@ -38,6 +40,7 @@ interface CorrectionState {
 
 export function FeedingHistoryPage() {
   const queryClient = useQueryClient()
+  const toast = useToast()
   const [fromDate, setFromDate] = useState("")
   const [toDate, setToDate] = useState("")
   const [animalId, setAnimalId] = useState("")
@@ -87,6 +90,7 @@ export function FeedingHistoryPage() {
       setVoidTarget(null)
       setVoidReason("")
       setActionError(null)
+      toast.success("Registro anulado. Los totales ya no lo incluyen.")
     },
     onError: (error) => setActionError(apiErrorMessage(error)),
   })
@@ -105,6 +109,7 @@ export function FeedingHistoryPage() {
       invalidate()
       setCorrection(null)
       setActionError(null)
+      toast.success("Corrección guardada: se creó un registro nuevo y el anterior quedó anulado.")
     },
     onError: (error) => setActionError(apiErrorMessage(error)),
   })
@@ -414,41 +419,40 @@ export function FeedingHistoryPage() {
         ) : null}
       </div>
 
-      {voidTarget ? (
-        <div role="region" aria-label="Anular registro">
-          <Card className="space-y-3 border-[#E5C9C9]">
-            <h2 className="font-semibold text-[#9B2C2C]">
-              Anular registro del {formatDate(voidTarget.feeding_date)}
-            </h2>
-            <p className="text-sm text-[#66736A]">
-              El registro no se borra: queda anulado con motivo y usuario. Los totales se recalculan
-              sin él.
-            </p>
-            <Field label="Motivo de la anulación" htmlFor="void_reason" required>
-              <Input
-                id="void_reason"
-                value={voidReason}
-                onChange={(event) => setVoidReason(event.target.value)}
-                placeholder="Ej. Captura incorrecta"
-                required
-              />
-            </Field>
-            <div className="flex flex-wrap gap-2">
-              <Button
-                disabled={!voidReason.trim() || voidMutation.isPending}
-                onClick={() =>
-                  voidMutation.mutate({ id: voidTarget.id, reason: voidReason.trim() })
-                }
-              >
-                {voidMutation.isPending ? "Anulando…" : "Confirmar anulación"}
-              </Button>
-              <Button variant="ghost" onClick={() => setVoidTarget(null)}>
-                Cancelar
-              </Button>
-            </div>
-          </Card>
+      <ConfirmDialog
+        open={voidTarget !== null}
+        title={
+          voidTarget
+            ? `Anular registro del ${formatDate(voidTarget.feeding_date)}`
+            : "Anular registro"
+        }
+        description="El registro no se borra: queda anulado con motivo y usuario. Los totales se recalculan sin él."
+        confirmLabel="Anular registro"
+        destructive
+        loading={voidMutation.isPending}
+        disabled={!voidReason.trim()}
+        onConfirm={() => {
+          if (voidTarget) voidMutation.mutate({ id: voidTarget.id, reason: voidReason.trim() })
+        }}
+        onCancel={() => {
+          setVoidTarget(null)
+          setVoidReason("")
+          setActionError(null)
+        }}
+      >
+        <div className="space-y-3">
+          <Field label="Motivo de la anulación" htmlFor="void_reason" required>
+            <Input
+              id="void_reason"
+              value={voidReason}
+              onChange={(event) => setVoidReason(event.target.value)}
+              placeholder="Ej. Captura incorrecta"
+              required
+            />
+          </Field>
+          {actionError ? <ErrorState message={actionError} /> : null}
         </div>
-      ) : null}
+      </ConfirmDialog>
 
       {correction ? (
         <div role="region" aria-label="Corregir registro">

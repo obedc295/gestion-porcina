@@ -16,6 +16,7 @@ import {
   Select,
   Textarea,
 } from "../components/ui"
+import { useToast } from "../components/Toast"
 import { formatKg } from "../lib/utils"
 
 interface LineDraft {
@@ -31,6 +32,7 @@ function emptyLine(key: number): LineDraft {
 export function RecipeFormPage() {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
+  const toast = useToast()
 
   const [name, setName] = useState("")
   const [stageId, setStageId] = useState("")
@@ -66,6 +68,7 @@ export function RecipeFormPage() {
       }),
     onSuccess: (recipe) => {
       void queryClient.invalidateQueries({ queryKey: ["recipes"] })
+      toast.success(`Fórmula “${recipe.name}” creada correctamente.`)
       navigate(`/formulas/${recipe.id}`, { replace: true })
     },
     onError: (err) => setError(apiErrorMessage(err)),

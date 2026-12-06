@@ -5,6 +5,8 @@ import { useState, type FormEvent } from "react"
 import { api, apiErrorMessage } from "../lib/api"
 import { formatKg, todayInputValue } from "../lib/utils"
 import { purposeLabel } from "../lib/animal-options"
+import { ConfirmDialog } from "../components/ConfirmDialog"
+import { useToast } from "../components/Toast"
 import {
   Button,
   Card,
@@ -51,6 +53,7 @@ const emptyStageForm: StageFormState = {
 
 export function FeedingStagesPage() {
   const queryClient = useQueryClient()
+  const toast = useToast()
   const [programName, setProgramName] = useState("")
   const [programFrom, setProgramFrom] = useState(todayInputValue())
   const [programError, setProgramError] = useState<string | null>(null)
@@ -58,6 +61,7 @@ export function FeedingStagesPage() {
   const [editingStageId, setEditingStageId] = useState<string | null>(null)
   const [formProgramId, setFormProgramId] = useState<string | null>(null)
   const [stageError, setStageError] = useState<string | null>(null)
+  const [confirmActivate, setConfirmActivate] = useState<{ id: string; name: string } | null>(null)
 
   const programsQuery = useQuery({
     queryKey: ["feeding-programs"],
@@ -75,14 +79,22 @@ export function FeedingStagesPage() {
       invalidate()
       setProgramName("")
       setProgramError(null)
+      toast.success("Programa creado. Ahora puedes agregar sus etapas.")
     },
     onError: (error) => setProgramError(apiErrorMessage(error)),
   })
 
   const activateMutation = useMutation({
     mutationFn: api.activateFeedingProgram,
-    onSuccess: invalidate,
-    onError: (error) => setStageError(apiErrorMessage(error)),
+    onSuccess: () => {
+      invalidate()
+      setConfirmActivate(null)
+      toast.success("Programa activado. Las etapas se resolverán con este programa.")
+    },
+    onError: (error) => {
+      setConfirmActivate(null)
+      setStageError(apiErrorMessage(error))
+    },
   })
 
   const createStageMutation = useMutation({
@@ -92,6 +104,7 @@ export function FeedingStagesPage() {
       invalidate()
       setStageForm(emptyStageForm)
       setStageError(null)
+      toast.success("Etapa creada correctamente.")
     },
     onError: (error) => setStageError(apiErrorMessage(error)),
   })
@@ -104,6 +117,7 @@ export function FeedingStagesPage() {
       setEditingStageId(null)
       setStageForm(emptyStageForm)
       setStageError(null)
+      toast.success("Etapa actualizada correctamente.")
     },
     onError: (error) => setStageError(apiErrorMessage(error)),
   })
@@ -183,7 +197,7 @@ export function FeedingStagesPage() {
                   <Button
                     variant="secondary"
                     disabled={pending}
-                    onClick={() => activateMutation.mutate(program.id)}
+                    onClick={() => setConfirmActivate({ id: program.id, name: program.name })}
                   >
                     <Power className="h-4 w-4" aria-hidden="true" />
                     Activar
@@ -424,6 +438,22 @@ export function FeedingStagesPage() {
           {stageError && formProgramId === program.id ? <ErrorState message={stageError} /> : null}
         </Card>
       ))}
+
+      <ConfirmDialog
+        open={confirmActivate !== null}
+        title="Activar programa de alimentación"
+        description={
+          confirmActivate
+            ? `Se activará el programa “${confirmActivate.name}”. Las etapas futuras se resolverán con este programa.`
+            : ""
+        }
+        confirmLabel="Activar programa"
+        loading={activateMutation.isPending}
+        onCancel={() => setConfirmActivate(null)}
+        onConfirm={() => {
+          if (confirmActivate) activateMutation.mutate(confirmActivate.id)
+        }}
+      />
     </div>
   )
 }

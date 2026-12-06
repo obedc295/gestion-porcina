@@ -5,12 +5,15 @@ import { Link, useNavigate, useParams } from "react-router-dom"
 
 import { api, apiErrorMessage } from "../lib/api"
 import { formatDateTime, formatKg, formatMoney, formatPercent } from "../lib/utils"
+import { ConfirmDialog } from "../components/ConfirmDialog"
+import { useToast } from "../components/Toast"
 import { Button, Card, ErrorState, PageHeader, PageSpinner } from "../components/ui"
 
 export function ProductionDetailPage() {
   const { id } = useParams<{ id: string }>()
   const navigate = useNavigate()
   const queryClient = useQueryClient()
+  const toast = useToast()
   const [confirmVoid, setConfirmVoid] = useState(false)
   const [actionError, setActionError] = useState<string | null>(null)
 
@@ -27,6 +30,7 @@ export function ProductionDetailPage() {
       void queryClient.invalidateQueries({ queryKey: ["production-batch", batch.id] })
       void queryClient.invalidateQueries({ queryKey: ["ingredients"] })
       setConfirmVoid(false)
+      toast.success("Lote anulado. Los movimientos de inventario se revirtieron.")
     },
     onError: (error) => setActionError(apiErrorMessage(error)),
   })
@@ -55,25 +59,10 @@ export function ProductionDetailPage() {
         }`}
         actions={
           batch.status === "posted" ? (
-            confirmVoid ? (
-              <div className="flex flex-wrap gap-2">
-                <Button variant="ghost" onClick={() => setConfirmVoid(false)}>
-                  Cancelar
-                </Button>
-                <Button
-                  variant="secondary"
-                  disabled={voidMutation.isPending}
-                  onClick={() => voidMutation.mutate()}
-                >
-                  {voidMutation.isPending ? "Anulando…" : "Confirmar anulación"}
-                </Button>
-              </div>
-            ) : (
-              <Button variant="secondary" onClick={() => setConfirmVoid(true)}>
-                <Ban className="h-4 w-4" aria-hidden="true" />
-                Anular lote
-              </Button>
-            )
+            <Button variant="secondary" onClick={() => setConfirmVoid(true)}>
+              <Ban className="h-4 w-4" aria-hidden="true" />
+              Anular lote
+            </Button>
           ) : null
         }
       />
@@ -100,15 +89,6 @@ export function ProductionDetailPage() {
           </p>
         </Card>
       ) : null}
-      {confirmVoid ? (
-        <Card className="border-[#F0D7D7] bg-[#FDF7F7]">
-          <p className="text-sm text-[#9B2C2C]">
-            ¿Anular este lote? Se crearán movimientos inversos. Esta acción no borra el registro
-            original.
-          </p>
-        </Card>
-      ) : null}
-
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Card>
           <p className="text-sm text-[#66736A]">Cantidad producida</p>
@@ -198,6 +178,19 @@ export function ProductionDetailPage() {
           Volver
         </Button>
       </div>
+
+      <ConfirmDialog
+        open={confirmVoid}
+        title="Anular este lote de fabricación"
+        description="Se crearán movimientos inversos de ingredientes y de concentrado. Esta acción no borra el registro original: quedará anulado para auditoría."
+        confirmLabel="Anular lote"
+        destructive
+        loading={voidMutation.isPending}
+        onConfirm={() => voidMutation.mutate()}
+        onCancel={() => setConfirmVoid(false)}
+      >
+        {actionError ? <ErrorState message={actionError} /> : null}
+      </ConfirmDialog>
     </div>
   )
 }

@@ -6,6 +6,7 @@ import { Link, useNavigate } from "react-router-dom"
 import { api, apiErrorMessage } from "../lib/api"
 import { newIdempotencyKey, todayInputValue } from "../lib/utils"
 import type { PurchaseLinePayload, PurchaseUnit } from "../types/ingredient"
+import { useToast } from "../components/Toast"
 import {
   Button,
   ButtonLink,
@@ -47,6 +48,7 @@ function lineTotal(line: LineDraft): number {
 export function PurchaseFormPage() {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
+  const toast = useToast()
 
   const [purchaseDate, setPurchaseDate] = useState(todayInputValue())
   const [supplierId, setSupplierId] = useState("")
@@ -77,6 +79,7 @@ export function PurchaseFormPage() {
       setSupplierId(supplier.id)
       setSupplierName("")
       setShowSupplierForm(false)
+      toast.success("Proveedor guardado correctamente.")
     },
   })
 
@@ -102,6 +105,7 @@ export function PurchaseFormPage() {
       void queryClient.invalidateQueries({ queryKey: ["purchases"] })
       void queryClient.invalidateQueries({ queryKey: ["ingredients"] })
       void queryClient.invalidateQueries({ queryKey: ["ingredient-price-history"] })
+      toast.success("Compra registrada correctamente.")
       navigate(`/compras/${purchase.id}`, { replace: true })
     },
     onError: (err) => setError(apiErrorMessage(err)),

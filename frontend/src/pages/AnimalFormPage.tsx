@@ -10,6 +10,7 @@ import { PURPOSE_OPTIONS, STATUS_OPTIONS } from "../lib/animal-options"
 import { api, apiErrorMessage } from "../lib/api"
 import { todayInputValue } from "../lib/utils"
 import type { AnimalPayload } from "../types/animal"
+import { useToast } from "../components/Toast"
 import {
   Button,
   ButtonLink,
@@ -59,6 +60,7 @@ export function AnimalFormPage() {
   const { id } = useParams<{ id: string }>()
   const navigate = useNavigate()
   const queryClient = useQueryClient()
+  const toast = useToast()
   const isEdit = Boolean(id)
 
   const animalQuery = useQuery({
@@ -103,6 +105,7 @@ export function AnimalFormPage() {
     onSuccess: (animal) => {
       void queryClient.invalidateQueries({ queryKey: ["animals"] })
       void queryClient.invalidateQueries({ queryKey: ["animal", animal.id] })
+      toast.success(isEdit ? "Ficha del cerdo actualizada." : "Cerdo registrado correctamente.")
       navigate(`/animales/${animal.id}`, { replace: true })
     },
   })

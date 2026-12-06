@@ -3,6 +3,7 @@ from fastapi import APIRouter
 from app.api.v1 import (
     animals,
     auth,
+    dashboard,
     expenses,
     feeding,
     feeding_programs,
@@ -24,3 +25,4 @@ api_router.include_router(feeding_programs.router)
 api_router.include_router(feeding.router)
 api_router.include_router(expenses.router)
 api_router.include_router(reports.router)
+api_router.include_router(dashboard.router)

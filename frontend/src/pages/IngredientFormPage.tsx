@@ -7,6 +7,7 @@ import { Link, useNavigate, useParams } from "react-router-dom"
 import { z } from "zod"
 
 import { api, apiErrorMessage } from "../lib/api"
+import { useToast } from "../components/Toast"
 import {
   Button,
   ButtonLink,
@@ -37,6 +38,7 @@ export function IngredientFormPage() {
   const { id } = useParams<{ id: string }>()
   const navigate = useNavigate()
   const queryClient = useQueryClient()
+  const toast = useToast()
   const isEdit = Boolean(id)
 
   const ingredientQuery = useQuery({
@@ -83,6 +85,9 @@ export function IngredientFormPage() {
     onSuccess: (ingredient) => {
       void queryClient.invalidateQueries({ queryKey: ["ingredients"] })
       void queryClient.invalidateQueries({ queryKey: ["ingredient", ingredient.id] })
+      toast.success(
+        isEdit ? "Ingrediente actualizado correctamente." : "Ingrediente registrado correctamente.",
+      )
       navigate(`/ingredientes/${ingredient.id}`, { replace: true })
     },
   })

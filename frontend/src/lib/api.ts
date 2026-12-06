@@ -48,6 +48,7 @@ import type {
   ExpensePayload,
   ExpenseUpdatePayload,
 } from "../types/expense"
+import type { DashboardSummary } from "../types/dashboard"
 import type {
   AnimalCostsReport,
   AnimalCostsReportFilters,
@@ -439,6 +440,15 @@ export const api = {
   },
   getExpenseHistory(id: string) {
     return request<ExpenseHistoryEntry[]>(`/expenses/${id}/history`)
+  },
+
+  // --- Panel de indicadores ---
+  getDashboardSummary(fromDate?: string, toDate?: string) {
+    const params = new URLSearchParams()
+    if (fromDate) params.set("from_date", fromDate)
+    if (toDate) params.set("to_date", toDate)
+    const query = params.toString()
+    return request<DashboardSummary>(`/dashboard/summary${query ? `?${query}` : ""}`)
   },
 
   // --- Reportes ---

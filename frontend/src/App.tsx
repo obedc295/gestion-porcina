@@ -4,6 +4,8 @@ import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom"
 import { AuthProvider } from "./auth/AuthContext"
 import { AppShell } from "./components/AppShell"
 import { ProtectedRoute } from "./components/ProtectedRoute"
+import { ToastProvider } from "./components/Toast"
+import { DashboardPage } from "./pages/DashboardPage"
 import { AnimalDetailPage } from "./pages/AnimalDetailPage"
 import { AnimalFormPage } from "./pages/AnimalFormPage"
 import { AnimalsListPage } from "./pages/AnimalsListPage"
@@ -35,6 +37,7 @@ export function AppRoutes() {
       <Route path="/login" element={<LoginPage />} />
       <Route element={<ProtectedRoute />}>
         <Route element={<AppShell />}>
+          <Route path="/" element={<DashboardPage />} />
           <Route path="/animales" element={<AnimalsListPage />} />
           <Route path="/animales/nuevo" element={<AnimalFormPage />} />
           <Route path="/animales/:id" element={<AnimalDetailPage />} />
@@ -63,8 +66,7 @@ export function AppRoutes() {
           <Route path="/costos" element={<CostsRedirect />} />
         </Route>
       </Route>
-      <Route path="/" element={<Navigate to="/animales" replace />} />
-      <Route path="*" element={<Navigate to="/animales" replace />} />
+      <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   )
 }
@@ -72,11 +74,13 @@ export function AppRoutes() {
 function App() {
   return (
     <QueryClientProvider client={queryClient}>
-      <BrowserRouter>
-        <AuthProvider>
-          <AppRoutes />
-        </AuthProvider>
-      </BrowserRouter>
+      <ToastProvider>
+        <BrowserRouter>
+          <AuthProvider>
+            <AppRoutes />
+          </AuthProvider>
+        </BrowserRouter>
+      </ToastProvider>
     </QueryClientProvider>
   )
 }

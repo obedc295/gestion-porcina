@@ -5,12 +5,15 @@ import { Link, useNavigate, useParams } from "react-router-dom"
 
 import { api, apiErrorMessage } from "../lib/api"
 import { formatDate, formatKg, formatMoney } from "../lib/utils"
+import { ConfirmDialog } from "../components/ConfirmDialog"
+import { useToast } from "../components/Toast"
 import { Button, Card, ErrorState, PageHeader, PageSpinner } from "../components/ui"
 
 export function PurchaseDetailPage() {
   const { id } = useParams<{ id: string }>()
   const navigate = useNavigate()
   const queryClient = useQueryClient()
+  const toast = useToast()
   const [confirmVoid, setConfirmVoid] = useState(false)
   const [actionError, setActionError] = useState<string | null>(null)
 
@@ -28,6 +31,7 @@ export function PurchaseDetailPage() {
       void queryClient.invalidateQueries({ queryKey: ["ingredient-price-history"] })
       void queryClient.invalidateQueries({ queryKey: ["purchase", purchase.id] })
       setConfirmVoid(false)
+      toast.success("Compra anulada. Los movimientos de inventario se revirtieron.")
     },
     onError: (error) => setActionError(apiErrorMessage(error)),
   })
@@ -54,25 +58,10 @@ export function PurchaseDetailPage() {
         subtitle={`${formatDate(purchase.purchase_date)} · ${purchase.supplier_name ?? "Sin proveedor"}`}
         actions={
           purchase.status === "posted" ? (
-            confirmVoid ? (
-              <div className="flex flex-wrap gap-2">
-                <Button variant="ghost" onClick={() => setConfirmVoid(false)}>
-                  Cancelar
-                </Button>
-                <Button
-                  variant="secondary"
-                  disabled={voidMutation.isPending}
-                  onClick={() => voidMutation.mutate()}
-                >
-                  {voidMutation.isPending ? "Anulando…" : "Confirmar anulación"}
-                </Button>
-              </div>
-            ) : (
-              <Button variant="secondary" onClick={() => setConfirmVoid(true)}>
-                <Ban className="h-4 w-4" aria-hidden="true" />
-                Anular compra
-              </Button>
-            )
+            <Button variant="secondary" onClick={() => setConfirmVoid(true)}>
+              <Ban className="h-4 w-4" aria-hidden="true" />
+              Anular compra
+            </Button>
           ) : null
         }
       />
@@ -165,21 +154,25 @@ export function PurchaseDetailPage() {
         </p>
       </Card>
 
-      {confirmVoid ? (
-        <Card className="border-[#F0D7D7] bg-[#FDF7F7]">
-          <p className="text-sm text-[#9B2C2C]">
-            ¿Anular esta compra? Se crearán movimientos inversos en el inventario. Esta acción no
-            borra el registro original.
-          </p>
-        </Card>
-      ) : null}
-
       <div className="flex justify-start">
         <Button variant="ghost" onClick={() => navigate("/compras")} aria-label="Volver a compras">
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           Volver
         </Button>
       </div>
+
+      <ConfirmDialog
+        open={confirmVoid}
+        title="Anular esta compra"
+        description="Se crearán movimientos inversos en el inventario de los ingredientes comprados. Esta acción no borra el registro original: quedará anulado para auditoría."
+        confirmLabel="Anular compra"
+        destructive
+        loading={voidMutation.isPending}
+        onConfirm={() => voidMutation.mutate()}
+        onCancel={() => setConfirmVoid(false)}
+      >
+        {actionError ? <ErrorState message={actionError} /> : null}
+      </ConfirmDialog>
     </div>
   )
 }

@@ -5,6 +5,7 @@ import { Link, useNavigate } from "react-router-dom"
 
 import { api, apiErrorMessage } from "../lib/api"
 import { formatKg, formatMoney, newIdempotencyKey, todayInputValue } from "../lib/utils"
+import { useToast } from "../components/Toast"
 import {
   Button,
   ButtonLink,
@@ -20,6 +21,7 @@ import {
 
 export function ProductionFormPage() {
   const navigate = useNavigate()
+  const toast = useToast()
 
   const [recipeId, setRecipeId] = useState("")
   const [feedProductId, setFeedProductId] = useState("")
@@ -87,6 +89,7 @@ export function ProductionFormPage() {
         idempotency_key: idempotencyKey,
       }),
     onSuccess: (batch) => {
+      toast.success(`Lote ${batch.batch_code} fabricado correctamente.`)
       void navigate(`/fabricacion/${batch.id}`, { replace: true })
     },
     onError: (err) => setError(apiErrorMessage(err)),

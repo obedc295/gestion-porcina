@@ -9,6 +9,7 @@ import { z } from "zod"
 import { api, apiErrorMessage } from "../lib/api"
 import { newIdempotencyKey, todayInputValue } from "../lib/utils"
 import { COST_BEHAVIOR_LABELS } from "../types/expense"
+import { useToast } from "../components/Toast"
 import {
   Button,
   ButtonLink,
@@ -53,6 +54,7 @@ export function ExpenseFormPage() {
   const { id } = useParams<{ id: string }>()
   const navigate = useNavigate()
   const queryClient = useQueryClient()
+  const toast = useToast()
   const isEdit = Boolean(id)
   const [idempotencyKey] = useState(() => newIdempotencyKey())
 
@@ -127,6 +129,7 @@ export function ExpenseFormPage() {
     onSuccess: (expense) => {
       void queryClient.invalidateQueries({ queryKey: ["expenses"] })
       void queryClient.invalidateQueries({ queryKey: ["animal-costs-report"] })
+      toast.success(isEdit ? "Gasto actualizado correctamente." : "Gasto registrado correctamente.")
       navigate(`/gastos/${expense.id}`, { replace: true })
     },
   })
